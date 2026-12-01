@@ -1,0 +1,24 @@
+# Entorno virtual
+venv/
+env/
+.venv/
+
+# Credenciales y secretos
+.env
+*.pem
+*.key
+secrets.json
+
+# Python / Django
+__pycache__/
+*.pyc
+db.sqlite3
+staticfiles/
+media/
+
+# Archivos temporales e IDE
+.vscode/
+.idea/
+*.log
+*.tmp
+.DS_Store
