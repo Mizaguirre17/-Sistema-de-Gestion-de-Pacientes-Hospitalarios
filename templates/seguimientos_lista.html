@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3>Controles de Seguimiento</h3>
+  <a href="{% url 'crear_seguimiento' %}" class="btn btn-primary">+ Nuevo Seguimiento</a>
+</div>
+<div class="card card-stat p-3">
+  <table class="table table-striped">
+    <thead><tr><th>Paciente</th><th>Especialista</th><th>Fecha Control</th><th>Evolución</th><th>Estado</th></tr></thead>
+    <tbody>
+      {% for s in seguimientos %}
+      <tr><td>{{ s.historial.paciente.nombres }} {{ s.historial.paciente.apellidos }}</td><td>{{ s.especialista }}</td><td>{{ s.fecha_control }}</td><td>{{ s.evolucion }}</td><td><span class="badge bg-success">{{ s.estado_seguimiento }}</span></td></tr>
+      {% empty %}<tr><td colspan="5">Sin seguimientos.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

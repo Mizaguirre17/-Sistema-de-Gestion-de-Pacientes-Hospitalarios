@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3 class="mb-3">Especialistas y Especialidades</h3>
+<div class="card card-stat p-3">
+  <table class="table table-striped">
+    <thead><tr><th>Colegiado</th><th>Especialista</th><th>Especialidad</th><th>Consultorio</th><th>Teléfono</th><th>Estado</th></tr></thead>
+    <tbody>
+      {% for e in especialistas %}
+      <tr><td>{{ e.numero_colegiado }}</td><td>Dr(a). {{ e.nombres }} {{ e.apellidos }}</td><td>{{ e.especialidad.nombre }}</td><td>{{ e.consultorio }}</td><td>{{ e.telefono }}</td><td>{{ e.estado }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
