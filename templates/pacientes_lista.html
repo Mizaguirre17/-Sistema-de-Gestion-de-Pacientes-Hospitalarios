@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+
+{% block title %}Gestión de Pacientes{% endblock %}
+
+{% block content %}
+<!-- BANNER SUPERIOR -->
+<div class="page-banner">
+    <div>
+        <div class="breadcrumb-mini">Inicio &rsaquo; Pacientes &rsaquo; Directorio de Expedientes</div>
+        <h1 class="page-title">
+            {% if request.session.usuario_rol == 'ESPECIALISTA' %}
+                Directorio Clínico de Pacientes
+            {% else %}
+                Gestión de Pacientes
+            {% endif %}
+        </h1>
+        <p class="page-subtitle">Consulta, registra y administra los expedientes médicos e información de contacto.</p>
+    </div>
+
+    {% if request.session.usuario_rol != 'ESPECIALISTA' %}
+    <a href="{% url 'crear_paciente' %}" class="btn-gradient">
+        <i class="bi bi-person-plus-fill"></i> Nuevo Paciente
+    </a>
+    {% else %}
+    <a href="{% url 'crear_historial' %}" class="btn-gradient">
+        <i class="bi bi-clipboard2-plus-fill"></i> Registrar Atención
+    </a>
+    {% endif %}
+</div>
+
+<!-- TARJETAS KPI -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-4">
+        <div class="kpi-card">
+            <div class="kpi-icon kpi-blue">
+                <i class="bi bi-people-fill"></i>
+            </div>
+            <div>
+                <div class="kpi-label">Pacientes Registrados</div>
+                <div class="kpi-number">{{ pacientes|length }}</div>
+                <div class="kpi-sub">Expedientes en listado</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-4">
+        <div class="kpi-card">
+            <div class="kpi-icon kpi-teal">
+                <i class="bi bi-droplet-fill"></i>
+            </div>
+            <div>
+                <div class="kpi-label">Grupo O+ / O-</div>
+                <div class="kpi-number" id="kpiGrupoO">0</div>
+                <div class="kpi-sub">Donantes universales / frecuentes</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-12 col-xl-4">
+        <div class="kpi-card">
+            <div class="kpi-icon kpi-purple">
+                <i class="bi bi-shield-fill-check"></i>
+            </div>
+            <div>
+                <div class="kpi-label">Sincronización Nube</div>
+                <div class="kpi-number" style="font-size: 1.2rem;">Supabase Activo</div>
+                <div class="kpi-sub">Base de datos PostgreSQL</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CONTENEDOR DE BÚSQUEDA Y TABLA -->
+<div class="table-card">
+    <form method="get" class="row g-2 align-items-center mb-3">
+        <div class="col-md-6">
+            <div class="topbar-search" style="max-width: 100%;">
+                <i class="bi bi-search"></i>
+                <input type="text" name="q" value="{{ q }}" placeholder="Buscar en base de datos por expediente, identidad o nombre...">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <select id="filtroSangreSelect" class="form-select" style="border-radius: 12px; background-color: #f4f8fc; border-color: #e6eef7; font-size: 0.88rem; padding: 9px 14px;">
+                <option value="">Todos los tipos de sangre</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2 justify-content-md-end">
+            <button type="submit" class="btn-gradient py-2 px-3">
+                <i class="bi bi-search"></i> Buscar
+            </button>
+            {% if q %}
+            <a href="{% url 'lista_pacientes' %}" class="btn btn-light border rounded-3 px-3 d-flex align-items-center" title="Limpiar búsqueda">
+                <i class="bi bi-x-lg"></i>
+            </a>
+            {% endif %}
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-modern">
+            <thead>
+                <tr>
+                    <th>Expediente</th>
+                    <th>Paciente</th>
+                    <th>Identidad</th>
+                    <th>Tipo de Sangre</th>
+                    <th>Teléfono</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in pacientes %}
+                <tr class="fila-paciente" data-sangre="{{ p.tipo_sangre|upper }}">
+                    <td>
+                        <span class="badge rounded-pill" style="background: #eef6ff; color: #0077ff; font-weight: 700; padding: 6px 12px;">
+                            {{ p.expediente }}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="avatar-circle">
+                                {{ p.nombres|slice:":1"|upper }}{{ p.apellidos|slice:":1"|upper }}
+                            </div>
+                            <div>
+                                <div class="fw-bold text-dark">{{ p.nombres }} {{ p.apellidos }}</div>
+                                <small class="text-muted">ID Registro #{{ p.id }}</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="fw-medium text-secondary">
+                        <i class="bi bi-person-vcard text-muted me-1"></i> {{ p.identidad }}
+                    </td>
+                    <td>
+                        <span class="status-pill" style="background: #fff1f2; color: #e11d48;">
+                            <i class="bi bi-droplet-fill"></i> {{ p.tipo_sangre|default:"N/D" }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="text-dark fw-medium">
+                            <i class="bi bi-telephone text-success me-1"></i> {{ p.telefono|default:"Sin teléfono" }}
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            {% if request.session.usuario_rol != 'ESPECIALISTA' %}
+                            <a href="{% url 'crear_cita' %}" class="action-btn action-view" title="Programar cita para este paciente">
+                                <i class="bi bi-calendar-plus"></i>
+                            </a>
+                            <a href="{% url 'editar_paciente' p.id %}" class="action-btn action-edit" title="Editar expediente">
+                                <i class="bi bi-pencil-square"></i>
+                            </a>
+                            <a href="{% url 'eliminar_paciente' p.id %}" class="action-btn action-delete" title="Eliminar paciente" onclick="return confirm('¿Eliminar el expediente de {{ p.nombres }} {{ p.apellidos }}?')">
+                                <i class="bi bi-trash3"></i>
+                            </a>
+                            {% else %}
+                            <a href="{% url 'crear_historial' %}" class="action-btn action-view" title="Registrar atención clínica">
+                                <i class="bi bi-clipboard2-plus"></i>
+                            </a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center py-4 text-muted">
+                        <i class="bi bi-people fs-4 d-block mb-1"></i>
+                        No se encontraron pacientes registrados.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const filas = Array.from(document.querySelectorAll('.fila-paciente'));
+    let grupoO = 0;
+
+    filas.forEach(tr => {
+        const sangre = (tr.dataset.sangre || '').trim();
+        if (sangre === 'O+' || sangre === 'O-') grupoO++;
+    });
+
+    document.getElementById('kpiGrupoO').textContent = grupoO;
+
+    const selectSangre = document.getElementById('filtroSangreSelect');
+    selectSangre.addEventListener('change', function() {
+        const val = this.value.toUpperCase();
+        filas.forEach(tr => {
+            const s = (tr.dataset.sangre || '').trim();
+            tr.style.display = (!val || s === val) ? '' : 'none';
+        });
+    });
+});
+</script>
+{% endblock %}

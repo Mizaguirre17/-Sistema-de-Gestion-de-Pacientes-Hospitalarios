@@ -1,0 +1,161 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Gestión Hospitalaria{% endblock %} | MedCare UJCV</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{% static 'estilos.css' %}">
+</head>
+<body>
+
+<div class="app-wrapper">
+    <!-- SIDEBAR IZQUIERDO -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">
+                <i class="bi bi-hospital-fill"></i>
+            </div>
+            <div class="brand-text">
+                <span class="brand-title">MEDCARE</span>
+                <span class="brand-sub">Gestión Hospitalaria</span>
+            </div>
+        </div>
+
+        <div class="sidebar-menu">
+            <div class="menu-label">MENÚ PRINCIPAL</div>
+
+            <a href="{% url 'inicio' %}" class="nav-item-link {% if request.resolver_match.url_name == 'inicio' %}active{% endif %}">
+                <i class="bi bi-grid-1x2-fill"></i>
+                <span>Panel General</span>
+            </a>
+
+            <a href="{% url 'lista_pacientes' %}" class="nav-item-link {% if 'paciente' in request.resolver_match.url_name %}active{% endif %}">
+                <i class="bi bi-people-fill"></i>
+                <span>{% if request.session.usuario_rol == 'ESPECIALISTA' %}Mis Pacientes{% else %}Pacientes{% endif %}</span>
+            </a>
+
+            <a href="{% url 'lista_citas' %}" class="nav-item-link {% if 'cita' in request.resolver_match.url_name %}active{% endif %}">
+                <i class="bi bi-calendar2-check-fill"></i>
+                <span>{% if request.session.usuario_rol == 'ESPECIALISTA' %}Mi Agenda de Citas{% else %}Citas Médicas{% endif %}</span>
+            </a>
+
+            <a href="{% url 'lista_especialistas' %}" class="nav-item-link {% if 'especialista' in request.resolver_match.url_name %}active{% endif %}">
+                <i class="bi bi-person-badge-fill"></i>
+                <span>Especialistas</span>
+            </a>
+
+            {% if request.session.usuario_rol != 'RECEPCION' %}
+            <div class="menu-label mt-3">CLÍNICA Y EVOLUCIÓN</div>
+
+            <a href="{% url 'lista_historial' %}" class="nav-item-link {% if 'historial' in request.resolver_match.url_name %}active{% endif %}">
+                <i class="bi bi-file-earmark-medical-fill"></i>
+                <span>Historial Clínico</span>
+            </a>
+
+            <a href="{% url 'lista_seguimientos' %}" class="nav-item-link {% if 'seguimiento' in request.resolver_match.url_name %}active{% endif %}">
+                <i class="bi bi-activity"></i>
+                <span>Seguimientos</span>
+            </a>
+            {% endif %}
+
+            <div class="menu-label mt-3">ACCESOS RÁPIDOS</div>
+            {% if request.session.usuario_rol != 'ESPECIALISTA' %}
+            <a href="{% url 'crear_paciente' %}" class="nav-item-link">
+                <i class="bi bi-person-plus-fill"></i>
+                <span>Nuevo Paciente</span>
+            </a>
+            <a href="{% url 'crear_cita' %}" class="nav-item-link">
+                <i class="bi bi-calendar-plus-fill"></i>
+                <span>Programar Cita</span>
+            </a>
+            {% else %}
+            <a href="{% url 'crear_historial' %}" class="nav-item-link">
+                <i class="bi bi-clipboard2-plus-fill"></i>
+                <span>Registrar Atención</span>
+            </a>
+            <a href="{% url 'crear_seguimiento' %}" class="nav-item-link">
+                <i class="bi bi-heart-pulse-fill"></i>
+                <span>Nuevo Seguimiento</span>
+            </a>
+            {% endif %}
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="role-card">
+                <div class="role-dot"></div>
+                <div>
+                    <div class="role-card-title">Rol Activo</div>
+                    <div class="role-card-value">{{ request.session.usuario_rol }}</div>
+                </div>
+            </div>
+            <a href="{% url 'logout' %}" class="btn-logout">
+                <i class="bi bi-box-arrow-left"></i> Cerrar Sesión
+            </a>
+        </div>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <div class="main-area">
+        <!-- TOPBAR SUPERIOR -->
+        <header class="topbar">
+            <div class="d-flex align-items-center gap-3 flex-grow-1">
+                <button class="btn btn-light d-lg-none" id="toggleSidebar" type="button">
+                    <i class="bi bi-list fs-5"></i>
+                </button>
+                <form action="{% url 'lista_pacientes' %}" method="get" class="topbar-search">
+                    <i class="bi bi-search"></i>
+                    <input type="text" name="q" value="{{ request.GET.q }}" placeholder="Buscar pacientes por nombre, expediente o identidad...">
+                </form>
+            </div>
+
+            <div class="topbar-actions">
+                <div class="topbar-icon-btn" title="Sistema sincronizado con Supabase">
+                    <i class="bi bi-cloud-check-fill text-success"></i>
+                </div>
+                <a href="{% url 'lista_citas' %}" class="topbar-icon-btn position-relative" title="Ver agenda de citas">
+                    <i class="bi bi-bell-fill"></i>
+                    <span class="notif-dot"></span>
+                </a>
+
+                <div class="user-profile-pill">
+                    <div class="user-avatar">
+                        {{ request.session.usuario_nombre|slice:":1"|upper }}
+                    </div>
+                    <div class="user-meta">
+                        <span class="user-name">{{ request.session.usuario_nombre }}</span>
+                        <span class="user-role badge-role-{{ request.session.usuario_rol|lower }}">
+                            {{ request.session.usuario_rol }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- ÁREA DE TRABAJO -->
+        <main class="content-body">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show custom-alert" role="alert">
+                    <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const toggleBtn = document.getElementById('toggleSidebar');
+    const sidebar = document.getElementById('sidebar');
+    if (toggleBtn && sidebar) {
+        toggleBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
+    }
+</script>
+</body>
+</html>

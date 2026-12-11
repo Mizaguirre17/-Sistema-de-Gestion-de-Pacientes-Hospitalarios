@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Entorno virtual
 venv/
 env/
@@ -22,3 +23,11 @@ media/
 *.log
 *.tmp
 .DS_Store
+=======
+
+venv/
+__pycache__/
+*.pyc
+.env
+db.sqlite3
+>>>>>>> desarrollo

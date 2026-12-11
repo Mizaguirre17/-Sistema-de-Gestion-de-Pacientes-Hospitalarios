@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+
+{% block title %}Historial de Atención Clínica{% endblock %}
+
+{% block content %}
+<!-- BANNER SUPERIOR -->
+<div class="page-banner">
+    <div>
+        <div class="breadcrumb-mini">Inicio &rsaquo; Clínica y Evolución &rsaquo; Historial de Atención</div>
+        <h1 class="page-title">Historial de Atención Clínica</h1>
+        <p class="page-subtitle">Registro centralizado de diagnósticos, tratamientos médicos y órdenes de seguimiento por consulta.</p>
+    </div>
+
+    <a href="{% url 'crear_historial' %}" class="btn-gradient">
+        <i class="bi bi-clipboard2-plus-fill"></i> Registrar Atención
+    </a>
+</div>
+
+<!-- TARJETAS KPI -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-4">
+        <div class="kpi-card">
+            <div class="kpi-icon kpi-blue">
+                <i class="bi bi-file-earmark-medical-fill"></i>
+            </div>
+            <div>
+                <div class="kpi-label">Atenciones Registradas</div>
+                <div class="kpi-number">{{ historiales|length }}</div>
+                <div class="kpi-sub">Consultas documentadas</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-4">
+        <div class="kpi-card">
+            <div class="kpi-icon kpi-amber">
+                <i class="bi bi-arrow-repeat"></i>
+            </div>
+            <div>
+                <div class="kpi-label">Requieren Seguimiento</div>
+                <div class="kpi-number" id="kpiConSeguimiento">0</div>
+                <div class="kpi-sub">Pacientes con control pendiente</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-12 col-xl-4">
+        <div class="kpi-card">
+            <div class="kpi-icon kpi-teal">
+                <i class="bi bi-check2-all"></i>
+            </div>
+            <div>
+                <div class="kpi-label">Alta / Sin Seguimiento</div>
+                <div class="kpi-number" id="kpiSinSeguimiento">0</div>
+                <div class="kpi-sub">Atenciones finalizadas</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CONTENEDOR DE FILTROS Y TABLA -->
+<div class="table-card">
+    <div class="row g-2 align-items-center mb-3">
+        <div class="col-md-6">
+            <div class="topbar-search" style="max-width: 100%;">
+                <i class="bi bi-search"></i>
+                <input type="text" id="filtroHistorialInput" placeholder="Buscar por paciente, diagnóstico, tratamiento o especialista...">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <select id="filtroSeguimientoSelect" class="form-select" style="border-radius: 12px; background-color: #f4f8fc; border-color: #e6eef7; font-size: 0.88rem; padding: 9px 14px;">
+                <option value="">Todos los casos</option>
+                <option value="SI">Requiere seguimiento</option>
+                <option value="NO">Sin seguimiento</option>
+            </select>
+        </div>
+        <div class="col-md-3 text-md-end">
+            <span class="text-muted small" id="contadorHistorial">Mostrando {{ historiales|length }} registros</span>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-modern">
+            <thead>
+                <tr>
+                    <th>Cita</th>
+                    <th>Paciente</th>
+                    <th>Especialista</th>
+                    <th>Diagnóstico</th>
+                    <th>Tratamiento</th>
+                    <th>Seguimiento</th>
+                    <th class="text-end">Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for h in historiales %}
+                <tr class="fila-historial" data-seg="{% if h.requiere_seguimiento %}SI{% else %}NO{% endif %}">
+                    <td>
+                        <span class="badge rounded-pill" style="background: #eef6ff; color: #0077ff; font-weight: 700; padding: 6px 12px;">
+                            #{{ h.cita.id }}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="avatar-circle">
+                                {{ h.paciente.nombres|slice:":1"|upper }}{{ h.paciente.apellidos|slice:":1"|upper }}
+                            </div>
+                            <div>
+                                <div class="fw-bold text-dark">{{ h.paciente.nombres }} {{ h.paciente.apellidos }}</div>
+                                <small class="text-muted">{{ h.paciente.expediente }}</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="avatar-circle avatar-teal">
+                                <i class="bi bi-person-badge"></i>
+                            </div>
+                            <span class="fw-medium">{{ h.especialista }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="fw-semibold text-dark">{{ h.diagnostico }}</span>
+                    </td>
+                    <td>
+                        <span class="text-secondary">{{ h.tratamiento }}</span>
+                    </td>
+                    <td>
+                        {% if h.requiere_seguimiento %}
+                            <span class="status-pill status-programada">Sí requiere</span>
+                        {% else %}
+                            <span class="status-pill status-atendida">No requiere</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if h.requiere_seguimiento %}
+                        <a href="{% url 'crear_seguimiento' %}" class="action-btn action-view" title="Programar control de seguimiento">
+                            <i class="bi bi-heart-pulse"></i>
+                        </a>
+                        {% else %}
+                        <span class="text-muted small">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">
+                        <i class="bi bi-file-earmark-medical fs-4 d-block mb-1"></i>
+                        No hay atenciones clínicas registradas.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const filas = Array.from(document.querySelectorAll('.fila-historial'));
+    let conSeg = 0, sinSeg = 0;
+
+    filas.forEach(tr => {
+        if (tr.dataset.seg === 'SI') conSeg++;
+        else sinSeg++;
+    });
+
+    document.getElementById('kpiConSeguimiento').textContent = conSeg;
+    document.getElementById('kpiSinSeguimiento').textContent = sinSeg;
+
+    const inputBuscar = document.getElementById('filtroHistorialInput');
+    const selectSeg = document.getElementById('filtroSeguimientoSelect');
+    const contador = document.getElementById('contadorHistorial');
+
+    function filtrarHistorial() {
+        const texto = inputBuscar.value.toLowerCase().trim();
+        const seg = selectSeg.value;
+        let visibles = 0;
+
+        filas.forEach(tr => {
+            const contenido = tr.textContent.toLowerCase();
+            const okTexto = !texto || contenido.includes(texto);
+            const okSeg = !seg || tr.dataset.seg === seg;
+
+            if (okTexto && okSeg) {
+                tr.style.display = '';
+                visibles++;
+            } else {
+                tr.style.display = 'none';
+            }
+        });
+
+        contador.textContent = `Mostrando ${visibles} registro${visibles === 1 ? '' : 's'}`;
+    }
+
+    inputBuscar.addEventListener('input', filtrarHistorial);
+    selectSeg.addEventListener('change', filtrarHistorial);
+});
+</script>
+{% endblock %}
