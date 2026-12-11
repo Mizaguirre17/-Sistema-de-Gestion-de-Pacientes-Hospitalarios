@@ -1,17 +1,188 @@
 {% extends 'base.html' %}
+
+{% block title %}Controles de Seguimiento{% endblock %}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h3>Controles de Seguimiento</h3>
-  <a href="{% url 'crear_seguimiento' %}" class="btn btn-primary">+ Nuevo Seguimiento</a>
+<!-- BANNER SUPERIOR -->
+<div class="page-banner">
+    <div>
+        <div class="breadcrumb-mini">Inicio &rsaquo; Clínica y Evolución &rsaquo; Seguimientos</div>
+        <h1 class="page-title">Controles de Seguimiento Médico</h1>
+        <p class="page-subtitle">Monitoreo de evolución clínica, evaluaciones posteriores y cumplimiento de controles médicos.</p>
+    </div>
+
+    <a href="{% url 'crear_seguimiento' %}" class="btn-gradient">
+        <i class="bi bi-heart-pulse-fill"></i> Nuevo Seguimiento
+    </a>
 </div>
-<div class="card card-stat p-3">
-  <table class="table table-striped">
-    <thead><tr><th>Paciente</th><th>Especialista</th><th>Fecha Control</th><th>Evolución</th><th>Estado</th></tr></thead>
-    <tbody>
-      {% for s in seguimientos %}
-      <tr><td>{{ s.historial.paciente.nombres }} {{ s.historial.paciente.apellidos }}</td><td>{{ s.especialista }}</td><td>{{ s.fecha_control }}</td><td>{{ s.evolucion }}</td><td><span class="badge bg-success">{{ s.estado_seguimiento }}</span></td></tr>
-      {% empty %}<tr><td colspan="5">Sin seguimientos.</td></tr>{% endfor %}
-    </tbody>
-  </table>
+
+<!-- TARJETAS KPI -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-4">
+        <div class="kpi-card">
+            <div class="kpi-icon kpi-blue">
+                <i class="bi bi-activity"></i>
+            </div>
+            <div>
+                <div class="kpi-label">Total Controles</div>
+                <div class="kpi-number">{{ seguimientos|length }}</div>
+                <div class="kpi-sub">Seguimientos registrados</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-4">
+        <div class="kpi-card">
+            <div class="kpi-icon kpi-amber">
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+            <div>
+                <div class="kpi-label">En Proceso / Pendientes</div>
+                <div class="kpi-number" id="kpiSegPendientes">0</div>
+                <div class="kpi-sub">Controles activos</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-12 col-xl-4">
+        <div class="kpi-card">
+            <div class="kpi-icon kpi-teal">
+                <i class="bi bi-check-circle-fill"></i>
+            </div>
+            <div>
+                <div class="kpi-label">Completados / Alta</div>
+                <div class="kpi-number" id="kpiSegCompletados">0</div>
+                <div class="kpi-sub">Evoluciones cerradas</div>
+            </div>
+        </div>
+    </div>
 </div>
+
+<!-- CONTENEDOR DE FILTROS Y TABLA -->
+<div class="table-card">
+    <div class="row g-2 align-items-center mb-3">
+        <div class="col-md-6">
+            <div class="topbar-search" style="max-width: 100%;">
+                <i class="bi bi-search"></i>
+                <input type="text" id="filtroSegInput" placeholder="Buscar por paciente, especialista, fecha o notas de evolución...">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <select id="filtroSegEstado" class="form-select" style="border-radius: 12px; background-color: #f4f8fc; border-color: #e6eef7; font-size: 0.88rem; padding: 9px 14px;">
+                <option value="">Todos los estados</option>
+                <option value="PENDIENTE">Pendiente</option>
+                <option value="PROGRAMADO">Programado</option>
+                <option value="REALIZADO">Realizado</option>
+                <option value="COMPLETADO">Completado</option>
+            </select>
+        </div>
+        <div class="col-md-3 text-md-end">
+            <span class="text-muted small" id="contadorSeg">Mostrando {{ seguimientos|length }} controles</span>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-modern">
+            <thead>
+                <tr>
+                    <th>Paciente</th>
+                    <th>Especialista</th>
+                    <th>Fecha Control</th>
+                    <th>Evolución Clínica</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in seguimientos %}
+                <tr class="fila-seg" data-estado="{{ s.estado_seguimiento|upper }}">
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="avatar-circle">
+                                {{ s.historial.paciente.nombres|slice:":1"|upper }}{{ s.historial.paciente.apellidos|slice:":1"|upper }}
+                            </div>
+                            <div>
+                                <div class="fw-bold text-dark">{{ s.historial.paciente.nombres }} {{ s.historial.paciente.apellidos }}</div>
+                                <small class="text-muted">{{ s.historial.paciente.expediente }}</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="avatar-circle avatar-teal">
+                                <i class="bi bi-person-badge"></i>
+                            </div>
+                            <span class="fw-medium">{{ s.especialista }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="fw-semibold text-dark">
+                            <i class="bi bi-calendar-event text-primary me-1"></i> {{ s.fecha_control }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="text-secondary">{{ s.evolucion }}</span>
+                    </td>
+                    <td>
+                        <span class="status-pill {% if 'COMPLET' in s.estado_seguimiento|upper or 'REALIZ' in s.estado_seguimiento|upper %}status-atendida{% elif 'CANCEL' in s.estado_seguimiento|upper %}status-cancelada{% else %}status-programada{% endif %}">
+                            {{ s.estado_seguimiento }}
+                        </span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center py-4 text-muted">
+                        <i class="bi bi-heart-pulse fs-4 d-block mb-1"></i>
+                        No hay controles de seguimiento registrados.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const filas = Array.from(document.querySelectorAll('.fila-seg'));
+    let pend = 0, comp = 0;
+
+    filas.forEach(tr => {
+        const est = (tr.dataset.estado || '').toUpperCase();
+        if (est.includes('COMPLET') || est.includes('REALIZ')) comp++;
+        else pend++;
+    });
+
+    document.getElementById('kpiSegPendientes').textContent = pend;
+    document.getElementById('kpiSegCompletados').textContent = comp;
+
+    const inputBuscar = document.getElementById('filtroSegInput');
+    const selectEst = document.getElementById('filtroSegEstado');
+    const contador = document.getElementById('contadorSeg');
+
+    function filtrarSeg() {
+        const texto = inputBuscar.value.toLowerCase().trim();
+        const est = selectEst.value.toUpperCase();
+        let visibles = 0;
+
+        filas.forEach(tr => {
+            const contenido = tr.textContent.toLowerCase();
+            const estFila = (tr.dataset.estado || '').toUpperCase();
+            const okTexto = !texto || contenido.includes(texto);
+            const okEst = !est || estFila.includes(est);
+
+            if (okTexto && okEst) {
+                tr.style.display = '';
+                visibles++;
+            } else {
+                tr.style.display = 'none';
+            }
+        });
+
+        contador.textContent = `Mostrando ${visibles} control${visibles === 1 ? '' : 'es'}`;
+    }
+
+    inputBuscar.addEventListener('input', filtrarSeg);
+    selectEst.addEventListener('change', filtrarSeg);
+});
+</script>
 {% endblock %}

@@ -1,25 +1,238 @@
 {% extends 'base.html' %}
+
+{% block title %}Agenda de Citas Médicas{% endblock %}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h3>Agenda de Citas Médicas</h3>
-  <a href="{% url 'crear_cita' %}" class="btn btn-primary">+ Programar Cita</a>
+<!-- BANNER SUPERIOR -->
+<div class="page-banner">
+    <div>
+        <div class="breadcrumb-mini">Inicio &rsaquo; Citas Médicas &rsaquo; Agenda General</div>
+        <h1 class="page-title">
+            {% if request.session.usuario_rol == 'ESPECIALISTA' %}
+                Mi Agenda de Consultas
+            {% else %}
+                Agenda de Citas Médicas
+            {% endif %}
+        </h1>
+        <p class="page-subtitle">Administra, filtra y da seguimiento a todas las citas programadas en un solo lugar.</p>
+    </div>
+
+    {% if request.session.usuario_rol != 'ESPECIALISTA' %}
+    <a href="{% url 'crear_cita' %}" class="btn-gradient">
+        <i class="bi bi-calendar-plus-fill"></i> Nueva Cita
+    </a>
+    {% else %}
+    <a href="{% url 'crear_historial' %}" class="btn-gradient">
+        <i class="bi bi-clipboard2-plus-fill"></i> Registrar Atención
+    </a>
+    {% endif %}
 </div>
-<div class="card card-stat p-3">
-  <table class="table table-striped">
-    <thead><tr><th>ID</th><th>Paciente</th><th>Especialista</th><th>Fecha</th><th>Hora</th><th>Motivo</th><th>Estado</th><th>Acciones</th></tr></thead>
-    <tbody>
-      {% for c in citas %}
-      <tr>
-        <td>#{{ c.id }}</td><td>{{ c.paciente.nombres }} {{ c.paciente.apellidos }}</td><td>{{ c.especialista }}</td>
-        <td>{{ c.fecha_cita }}</td><td>{{ c.hora_cita }}</td><td>{{ c.motivo_consulta }}</td>
-        <td><span class="badge bg-info text-dark">{{ c.estado }}</span></td>
-        <td>
-          <a href="{% url 'editar_cita' c.id %}" class="btn btn-sm btn-warning">Editar</a>
-          <a href="{% url 'eliminar_cita' c.id %}" class="btn btn-sm btn-danger" onclick="return confirm('¿Eliminar cita?')">Eliminar</a>
-        </td>
-      </tr>
-      {% empty %}<tr><td colspan="8">No hay citas registradas.</td></tr>{% endfor %}
-    </tbody>
-  </table>
+
+<!-- TARJETAS KPI DE RESUMEN -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="kpi-icon kpi-blue">
+                <i class="bi bi-calendar2-week-fill"></i>
+            </div>
+            <div>
+                <div class="kpi-label">Total de Citas</div>
+                <div class="kpi-number">{{ citas|length }}</div>
+                <div class="kpi-sub">Registros en sistema</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="kpi-icon kpi-teal">
+                <i class="bi bi-clock-history"></i>
+            </div>
+            <div>
+                <div class="kpi-label">Programadas / Confirmadas</div>
+                <div class="kpi-number" id="kpiPendientes">0</div>
+                <div class="kpi-sub">En espera de atención</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="kpi-icon kpi-purple">
+                <i class="bi bi-check-circle-fill"></i>
+            </div>
+            <div>
+                <div class="kpi-label">Atendidas</div>
+                <div class="kpi-number" id="kpiAtendidas">0</div>
+                <div class="kpi-sub">Consultas completadas</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="kpi-card">
+            <div class="kpi-icon kpi-amber">
+                <i class="bi bi-x-circle-fill"></i>
+            </div>
+            <div>
+                <div class="kpi-label">Canceladas</div>
+                <div class="kpi-number" id="kpiCanceladas">0</div>
+                <div class="kpi-sub">Citas anuladas</div>
+            </div>
+        </div>
+    </div>
 </div>
+
+<!-- CONTENEDOR DE FILTROS Y TABLA -->
+<div class="table-card">
+    <div class="row g-2 align-items-center mb-3">
+        <div class="col-md-6">
+            <div class="topbar-search" style="max-width: 100%;">
+                <i class="bi bi-search"></i>
+                <input type="text" id="filtroCitasInput" placeholder="Buscar por paciente, expediente, especialista o motivo...">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <select id="filtroEstadoSelect" class="form-select" style="border-radius: 12px; background-color: #f4f8fc; border-color: #e6eef7; font-size: 0.88rem; padding: 9px 14px;">
+                <option value="">Todos los estados</option>
+                <option value="PROGRAMADA">Programada</option>
+                <option value="CONFIRMADA">Confirmada</option>
+                <option value="ATENDIDA">Atendida</option>
+                <option value="CANCELADA">Cancelada</option>
+            </select>
+        </div>
+        <div class="col-md-3 text-md-end">
+            <span class="text-muted small" id="contadorResultados">Mostrando {{ citas|length }} citas</span>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-modern" id="tablaCitas">
+            <thead>
+                <tr>
+                    <th>No.</th>
+                    <th>Paciente</th>
+                    <th>Especialista</th>
+                    <th>Fecha y Hora</th>
+                    <th>Motivo de Consulta</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in citas %}
+                <tr class="fila-cita" data-estado="{{ c.estado|upper }}">
+                    <td class="fw-bold text-muted">#{{ c.id }}</td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="avatar-circle">
+                                {{ c.paciente.nombres|slice:":1"|upper }}{{ c.paciente.apellidos|slice:":1"|upper }}
+                            </div>
+                            <div>
+                                <div class="fw-bold text-dark">{{ c.paciente.nombres }} {{ c.paciente.apellidos }}</div>
+                                <small class="text-muted">{{ c.paciente.expediente }}</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="avatar-circle avatar-teal">
+                                <i class="bi bi-person-badge"></i>
+                            </div>
+                            <span class="fw-medium">{{ c.especialista }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="fw-semibold text-dark">
+                            <i class="bi bi-calendar3 text-primary me-1"></i> {{ c.fecha_cita }}
+                        </div>
+                        <small class="text-muted">
+                            <i class="bi bi-clock me-1"></i> {{ c.hora_cita }}
+                        </small>
+                    </td>
+                    <td>
+                        <span class="text-secondary">{{ c.motivo_consulta|default:"Consulta general" }}</span>
+                    </td>
+                    <td>
+                        <span class="status-pill status-{{ c.estado|lower }}">
+                            {{ c.estado }}
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            {% if request.session.usuario_rol != 'RECEPCION' %}
+                            <a href="{% url 'crear_historial' %}" class="action-btn action-view" title="Atender / Registrar diagnóstico">
+                                <i class="bi bi-clipboard2-check"></i>
+                            </a>
+                            {% endif %}
+                            <a href="{% url 'editar_cita' c.id %}" class="action-btn action-edit" title="Editar cita">
+                                <i class="bi bi-pencil-square"></i>
+                            </a>
+                            {% if request.session.usuario_rol != 'ESPECIALISTA' %}
+                            <a href="{% url 'eliminar_cita' c.id %}" class="action-btn action-delete" title="Eliminar cita" onclick="return confirm('¿Seguro que deseas eliminar la cita #{{ c.id }}?')">
+                                <i class="bi bi-trash3"></i>
+                            </a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">
+                        <i class="bi bi-calendar-x fs-4 d-block mb-1"></i>
+                        No hay citas médicas registradas.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const filas = Array.from(document.querySelectorAll('.fila-cita'));
+    let pendientes = 0, atendidas = 0, canceladas = 0;
+
+    filas.forEach(tr => {
+        const est = tr.dataset.estado || '';
+        if (est === 'PROGRAMADA' || est === 'CONFIRMADA') pendientes++;
+        else if (est === 'ATENDIDA') atendidas++;
+        else if (est === 'CANCELADA') canceladas++;
+    });
+
+    document.getElementById('kpiPendientes').textContent = pendientes;
+    document.getElementById('kpiAtendidas').textContent = atendidas;
+    document.getElementById('kpiCanceladas').textContent = canceladas;
+
+    const inputBuscar = document.getElementById('filtroCitasInput');
+    const selectEstado = document.getElementById('filtroEstadoSelect');
+    const contador = document.getElementById('contadorResultados');
+
+    function filtrarTabla() {
+        const texto = inputBuscar.value.toLowerCase().trim();
+        const estado = selectEstado.value.toUpperCase();
+        let visibles = 0;
+
+        filas.forEach(tr => {
+            const contenido = tr.textContent.toLowerCase();
+            const estFila = tr.dataset.estado || '';
+            const coincideTexto = !texto || contenido.includes(texto);
+            const coincideEstado = !estado || estFila === estado;
+
+            if (coincideTexto && coincideEstado) {
+                tr.style.display = '';
+                visibles++;
+            } else {
+                tr.style.display = 'none';
+            }
+        });
+
+        contador.textContent = `Mostrando ${visibles} cita${visibles === 1 ? '' : 's'}`;
+    }
+
+    inputBuscar.addEventListener('input', filtrarTabla);
+    selectEstado.addEventListener('change', filtrarTabla);
+});
+</script>
 {% endblock %}

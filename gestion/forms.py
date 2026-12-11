@@ -1,6 +1,7 @@
 from django import forms
 from .models import Pacientes, Citas, HistorialAtencion, SeguimientosEspecialista
 
+
 class PacienteForm(forms.ModelForm):
     class Meta:
         model = Pacientes
@@ -10,9 +11,15 @@ class PacienteForm(forms.ModelForm):
             'telefono', 'correo', 'direccion', 'alergias'
         ]
         widgets = {
+            'expediente': forms.TextInput(attrs={'placeholder': 'Ej: EXP-2026-001'}),
+            'identidad': forms.TextInput(attrs={'placeholder': 'Ej: 0801-2004-12345'}),
+            'nombres': forms.TextInput(attrs={'placeholder': 'Ej: María Fernanda'}),
+            'apellidos': forms.TextInput(attrs={'placeholder': 'Ej: López Martínez'}),
             'fecha_nacimiento': forms.DateInput(attrs={'type': 'date'}),
-            'direccion': forms.Textarea(attrs={'rows': 2}),
-            'alergias': forms.Textarea(attrs={'rows': 2}),
+            'telefono': forms.TextInput(attrs={'placeholder': 'Ej: +504 9876-5432'}),
+            'correo': forms.EmailInput(attrs={'placeholder': 'Ej: paciente@correo.com'}),
+            'direccion': forms.Textarea(attrs={'rows': 2, 'placeholder': 'Ej: Col. Kennedy, Bloque 12, Casa 4, Tegucigalpa'}),
+            'alergias': forms.Textarea(attrs={'rows': 2, 'placeholder': 'Ej: Penicilina, mariscos o Ninguna conocida'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -28,7 +35,7 @@ class CitaForm(forms.ModelForm):
         widgets = {
             'fecha_cita': forms.DateInput(attrs={'type': 'date'}),
             'hora_cita': forms.TimeInput(attrs={'type': 'time'}),
-            'motivo_consulta': forms.Textarea(attrs={'rows': 2}),
+            'motivo_consulta': forms.Textarea(attrs={'rows': 2, 'placeholder': 'Ej: Consulta general, dolor abdominal o control de presión arterial'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -42,9 +49,9 @@ class HistorialForm(forms.ModelForm):
         model = HistorialAtencion
         fields = ['cita', 'paciente', 'especialista', 'diagnostico', 'tratamiento', 'observaciones', 'requiere_seguimiento']
         widgets = {
-            'diagnostico': forms.Textarea(attrs={'rows': 2}),
-            'tratamiento': forms.Textarea(attrs={'rows': 2}),
-            'observaciones': forms.Textarea(attrs={'rows': 2}),
+            'diagnostico': forms.Textarea(attrs={'rows': 2, 'placeholder': 'Ej: Faringitis aguda bacteriana / Hipertensión controlada'}),
+            'tratamiento': forms.Textarea(attrs={'rows': 2, 'placeholder': 'Ej: Amoxicilina 500mg cada 8 horas por 7 días e hidratación'}),
+            'observaciones': forms.Textarea(attrs={'rows': 2, 'placeholder': 'Ej: Paciente estable, mantener reposo y evitar bebidas frías'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -60,7 +67,7 @@ class SeguimientoForm(forms.ModelForm):
         fields = ['historial', 'especialista', 'fecha_control', 'evolucion', 'estado_seguimiento']
         widgets = {
             'fecha_control': forms.DateInput(attrs={'type': 'date'}),
-            'evolucion': forms.Textarea(attrs={'rows': 2}),
+            'evolucion': forms.Textarea(attrs={'rows': 2, 'placeholder': 'Ej: Mejoría notable de síntomas, signos vitales dentro de parámetros normales'}),
         }
 
     def __init__(self, *args, **kwargs):
